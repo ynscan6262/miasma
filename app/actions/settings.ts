@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import db from "@/lib/db";
+import sql from "@/lib/db";
 import { getSession } from "@/lib/session";
 
 export type SettingsState = { error?: string; success?: boolean };
@@ -11,28 +11,16 @@ export async function updateSettingsAction(
   formData: FormData
 ): Promise<SettingsState> {
   const session = await getSession();
-  if (!session || session.role !== "admin") {
-    return { error: "Yetkiniz yok." };
-  }
+  if (!session || session.role !== "admin") return { error: "Yetkiniz yok." };
 
-  const update = db.prepare(
-    `UPDATE site_settings SET value = ?, updated_at = datetime('now') WHERE key = ?`
-  );
-
-  const updateMany = db.transaction((entries: [string, string][]) => {
-    for (const [key, value] of entries) {
-      update.run(value, key);
-    }
-  });
-
-  const entries: [string, string][] = [];
   for (const [key, value] of formData.entries()) {
     if (typeof value === "string") {
-      entries.push([key, value.trim()]);
+      await sql`
+        UPDATE site_settings SET value = ${value.trim()}, updated_at = NOW()
+        WHERE key = ${key}
+      `;
     }
   }
-
-  updateMany(entries);
 
   revalidatePath("/");
   revalidatePath("/admin");

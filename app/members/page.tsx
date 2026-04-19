@@ -10,17 +10,17 @@ export default async function MembersPage() {
   const session = await getSession();
   if (!session) redirect("/auth/login");
 
-  const posts = getPosts(session.id);
+  const posts = await getPosts(session.id);
 
-  // Her post için yorumları yükle
-  const postsWithComments = posts.map((post) => ({
-    post,
-    comments: getComments(post.id),
-  }));
+  const postsWithComments = await Promise.all(
+    posts.map(async (post) => ({
+      post,
+      comments: await getComments(post.id),
+    }))
+  );
 
   return (
     <div className="min-h-screen bg-[#F5F1E8]">
-      {/* Header */}
       <header className="bg-white border-b border-[#E5DFD0] sticky top-0 z-50">
         <div className="max-w-3xl mx-auto px-6 h-16 flex items-center justify-between">
           <Link href="/">
@@ -34,10 +34,7 @@ export default async function MembersPage() {
               <span className="text-xs font-sans text-[#8A9A7B]">Üye</span>
             </div>
             <form action={logoutAction}>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-lg border border-[#D9D3C1] text-sm font-sans text-[#6B6B5E] hover:border-[#B87333] hover:text-[#B87333] transition-all cursor-pointer"
-              >
+              <button type="submit" className="px-4 py-2 rounded-lg border border-[#D9D3C1] text-sm font-sans text-[#6B6B5E] hover:border-[#B87333] hover:text-[#B87333] transition-all cursor-pointer">
                 Çıkış
               </button>
             </form>
@@ -46,22 +43,14 @@ export default async function MembersPage() {
       </header>
 
       <main className="max-w-3xl mx-auto px-6 py-12">
-        {/* Karşılama */}
         <div className="mb-10">
-          <p className="text-xs uppercase tracking-[0.3em] text-[#B87333] font-light mb-2 font-sans">
-            Üye Paneli
-          </p>
-          <h1 className="font-serif text-3xl font-light text-[#2C2E25]">
-            Merhaba, {session.name.split(" ")[0]}
-          </h1>
-          <p className="mt-1.5 text-[#6B6B5E] font-sans font-light text-sm">
-            MASOMA üye alanına hoş geldiniz.
-          </p>
+          <p className="text-xs uppercase tracking-[0.3em] text-[#B87333] font-light mb-2 font-sans">Üye Paneli</p>
+          <h1 className="font-serif text-3xl font-light text-[#2C2E25]">Merhaba, {session.name.split(" ")[0]}</h1>
+          <p className="mt-1.5 text-[#6B6B5E] font-sans font-light text-sm">MASOMA üye alanına hoş geldiniz.</p>
         </div>
 
         <div className="h-px bg-[#D9D3C1] mb-10" />
 
-        {/* Paylaşımlar */}
         {postsWithComments.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-center">
             <div className="w-14 h-14 rounded-full bg-[#EAE4D3] flex items-center justify-center mb-5">
@@ -70,20 +59,12 @@ export default async function MembersPage() {
               </svg>
             </div>
             <p className="font-serif text-xl text-[#2C2E25] font-light">Henüz içerik paylaşılmadı</p>
-            <p className="mt-2 text-sm text-[#6B6B5E] font-sans font-light">
-              Yeni içerik paylaşıldığında burada görünecek.
-            </p>
+            <p className="mt-2 text-sm text-[#6B6B5E] font-sans font-light">Yeni içerik paylaşıldığında burada görünecek.</p>
           </div>
         ) : (
           <div className="space-y-6">
             {postsWithComments.map(({ post, comments }) => (
-              <PostCard
-                key={post.id}
-                post={post}
-                comments={comments}
-                currentUserId={session.id}
-                isAdmin={session.role === "admin"}
-              />
+              <PostCard key={post.id} post={post} comments={comments} currentUserId={session.id} isAdmin={session.role === "admin"} />
             ))}
           </div>
         )}
